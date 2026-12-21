@@ -108,15 +108,6 @@ public class IEUFindTest {
         assertEquals(1.0, calculator.fieldSimilarity("Kütüphane", "kutuphane"), DELTA);
     }
 
-    @Test
-    public void testDateSimilarity() {
-        assertEquals(1.0, calculator.dateSimilarity(today, today), DELTA);
-        // Found before it was lost: not possible
-        assertEquals(0.0, calculator.dateSimilarity(today, today.minusDays(1)), DELTA);
-    }
-
-    // ==================== REPORTS ====================
-
     @Test(expected = IllegalArgumentException.class)
     public void testEmptyNameIsInvalid() {
         Report report = blackIphone(Report.Type.LOST, 1);

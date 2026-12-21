@@ -38,7 +38,7 @@ src/main/java/com/ieufind/
   SimilarityStrategy.java            interface
   WeightedSimilarityCalculator.java  implements SimilarityStrategy
 src/test/java/com/ieufind/
-  IEUFindTest.java                   10 JUnit 4 tests
+  IEUFindTest.java                   9 JUnit 4 tests
 ```
 
 ## How to run
