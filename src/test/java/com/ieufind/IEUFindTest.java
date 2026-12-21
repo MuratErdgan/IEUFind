@@ -13,7 +13,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
-// JUnit tests of IEUFind. Every test uses its own empty database.
+// JUnit tests of IEUFind. Every test uses its own empty database
 public class IEUFindTest {
 
     private static final double DELTA = 0.0001;
@@ -66,7 +66,7 @@ public class IEUFindTest {
         return report;
     }
 
-    // Alice loses the phone, Bob finds it. Returns the id of the match.
+    // Alice loses the phone, Bob finds it. Returns the id of the match
     private int createMatch(int aliceId, int bobId) throws Exception {
         Report lost = blackIphone(Report.Type.LOST, aliceId);
         database.addReport(lost);

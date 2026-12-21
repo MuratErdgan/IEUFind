@@ -3,9 +3,9 @@ package com.ieufind;
 import java.io.Serializable;
 import java.time.LocalDate;
 
-// Common fields of a lost or found report.
+// Common fields of a lost or found report
 // This class is abstract, so no object is created from it directly:
-// we always create a LostReport or a FoundReport.
+// we always create a LostReport or a FoundReport
 // The two subclasses are in their own files: LostReport.java and FoundReport.java
 public abstract class Report implements Serializable {
 
@@ -29,9 +29,9 @@ public abstract class Report implements Serializable {
     private String description;
     private Status status = Status.OPEN;
 
-    // Only for found reports: a question about a special detail of the item.
+    // Only for found reports: a question about a special detail of the item
     // The answer is only sent once, from the client to the server. The server stores
-    // it as a hash and never sends it back, so nobody else can read it.
+    // it as a hash and never sends it back, so nobody else can read it
     private String securityQuestion;
     private String securityAnswer;
 
@@ -44,7 +44,7 @@ public abstract class Report implements Serializable {
     // Text shown next to the date, e.g. "Date lost"
     public abstract String getDateLabel();
 
-    // Checks the required fields. Throws an error with a readable message if something is wrong.
+    // Checks the required fields. Throws an error with a readable message if something is wrong
     public void validate() {
 
         if (isEmpty(itemName)) {

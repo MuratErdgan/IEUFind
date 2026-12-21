@@ -6,11 +6,11 @@ import java.sql.SQLException;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 
-// Main class of IEUFind.
+// Main class of IEUFind
 //
-//  - Run it normally: starts the server (if it is not already running) and opens a client window.
-//    Run it a second time to open another client; the second one uses the same server.
-//  - Run it with the argument "server": only the server runs, no window.
+//  - Run it normally: starts the server (if it is not already running) and opens a client window
+//    Run it a second time to open another client; the second one uses the same server
+//  - Run it with the argument "server": only the server runs, no window
 public class ErdoganBulut implements Runnable {
 
     public static final String HOST = "localhost";

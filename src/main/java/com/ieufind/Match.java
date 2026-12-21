@@ -73,8 +73,8 @@ public class Match implements Serializable, Comparable<Match> {
                 ", score=" + getScorePercent() + "%, status=" + status + "}";
     }
 
-    // Natural order of matches: the highest score comes first.
-    // Collections.sort(matches) uses this method.
+    // Natural order of matches: the highest score comes first
+    // Collections.sort(matches) uses this method
     @Override
     public int compareTo(Match other) {
         return Double.compare(other.similarityScore, this.similarityScore);

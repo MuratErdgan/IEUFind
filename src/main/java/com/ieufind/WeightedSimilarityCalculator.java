@@ -7,8 +7,8 @@ import java.util.Iterator;
 import java.util.Locale;
 
 // Weighted similarity: every field gets a score between 0 and 1,
-// then the scores are added together using the weights below.
-// The weights add up to 1.0, so the final score is also between 0 and 1.
+// then the scores are added together using the weights below
+// The weights add up to 1.0, so the final score is also between 0 and 1
 public class WeightedSimilarityCalculator implements SimilarityStrategy {
 
     public static final double CATEGORY_WEIGHT = 0.25;
@@ -92,8 +92,8 @@ public class WeightedSimilarityCalculator implements SimilarityStrategy {
         return (double) common.size() / all.size();
     }
 
-    // Same day gives 1.0, the score goes down every day and is 0 after MAX_DAY_DIFFERENCE days.
-    // An item cannot be found before it was lost, so that case gives 0.
+    // Same day gives 1.0, the score goes down every day and is 0 after MAX_DAY_DIFFERENCE days
+    // An item cannot be found before it was lost, so that case gives 0
     public double dateSimilarity(LocalDate lostDate, LocalDate foundDate) {
 
         if (lostDate == null || foundDate == null) {
@@ -129,7 +129,7 @@ public class WeightedSimilarityCalculator implements SimilarityStrategy {
         return result.replaceAll("[^a-z0-9]+", " ").trim();
     }
 
-    // Splits the text into a set of words. Very short words like "a" are ignored.
+    // Splits the text into a set of words. Very short words like "a" are ignored
     public HashSet<String> toWords(String text) {
 
         HashSet<String> words = new HashSet<String>();

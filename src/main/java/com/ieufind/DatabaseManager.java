@@ -62,7 +62,7 @@ public class DatabaseManager {
         return connection;
     }
 
-    // Creates all tables. Order matters because of the foreign keys.
+    // Creates all tables. Order matters because of the foreign keys
     public void createAllTables() throws SQLException {
         createUsersTable();
         createItemsTable();
@@ -248,7 +248,7 @@ public class DatabaseManager {
 
         return user;        // Login successful
     }
-    // Checks the inputs, then saves the user. Throws an error with a readable message if something is wrong.
+    // Checks the inputs, then saves the user. Throws an error with a readable message if something is wrong
     public User register(String username, String email, String password) throws SQLException {
 
         if (username == null || username.trim().isEmpty()) {
@@ -387,8 +387,8 @@ public class DatabaseManager {
         }
     }
 
-    // Open reports of one type (LOST or FOUND). Only the server uses this, when matching.
-    // Users never get this list; they only see their own reports and their matches.
+    // Open reports of one type (LOST or FOUND). Only the server uses this, when matching
+    // Users never get this list; they only see their own reports and their matches
     public ArrayList<Report> getOpenReportsByType(Report.Type type) throws SQLException {
 
         String sql = SELECT_REPORT + "WHERE items.status = 'OPEN' AND items.report_type = ?";
@@ -456,7 +456,7 @@ public class DatabaseManager {
     // ==================== MATCH METHODS ====================
 
     // Saves a new PENDING match. Returns the new id,
-    // or -1 if these two reports were already matched before.
+    // or -1 if these two reports were already matched before
     public int addMatch(int lostReportId, int foundReportId, double score) throws SQLException {
 
         String sql = "INSERT OR IGNORE INTO matches (lost_item_id, found_item_id, similarity_score) " +
@@ -571,9 +571,9 @@ public class DatabaseManager {
 
     // ==================== NOTIFICATION METHODS ====================
 
-    // Saves a new unread notification. matchId can be 0 if it is not about a match.
+    // Saves a new unread notification. matchId can be 0 if it is not about a match
     // The message is also added to "toSend" (userId -> messages), so the server
-    // can send it to the user right away if they are online.
+    // can send it to the user right away if they are online
     public void addNotification(int userId, int matchId, String message,
                                        HashMap<Integer, ArrayList<String>> toSend) throws SQLException {
 
@@ -598,7 +598,7 @@ public class DatabaseManager {
         toSend.get(userId).add(message);
     }
 
-    // All notifications of a user, newest first. Unread ones start with "[NEW] ".
+    // All notifications of a user, newest first. Unread ones start with "[NEW] "
     public ArrayList<String> getNotifications(int userId) throws SQLException {
 
         String sql = "SELECT message, is_read FROM notifications WHERE user_id = ? ORDER BY id DESC";
@@ -637,11 +637,11 @@ public class DatabaseManager {
 
     // ==================== MATCHING ====================
     // These methods are synchronized because every client has its own thread on the server:
-    // two threads cannot accept the same match at the same time.
-    // Each method returns the notifications it created (userId -> messages).
+    // two threads cannot accept the same match at the same time
+    // Each method returns the notifications it created (userId -> messages)
 
-    // Compares a new report with all open reports of the opposite type.
-    // Creates a match and two notifications for every score above the threshold.
+    // Compares a new report with all open reports of the opposite type
+    // Creates a match and two notifications for every score above the threshold
     public synchronized HashMap<Integer, ArrayList<String>> findMatches(
             Report newReport, SimilarityStrategy strategy) throws SQLException {
 
@@ -694,12 +694,12 @@ public class DatabaseManager {
     public static final int MAX_WRONG_ANSWERS = 3;
 
     // Only the owner of the lost item can accept, and only with the correct answer
-    // to the finder's security question.
+    // to the finder's security question
     //  - Correct answer: both reports become MATCHED, other pending matches of these
-    //    reports are rejected, and both users get each other's email.
-    //  - Wrong answer: an error with the number of tries left.
-    //  - 3rd wrong answer: the match is REJECTED and the finder is told.
-    // Check the match status after calling this method to know which one happened.
+    //    reports are rejected, and both users get each other's email
+    //  - Wrong answer: an error with the number of tries left
+    //  - 3rd wrong answer: the match is REJECTED and the finder is told
+    // Check the match status after calling this method to know which one happened
     public synchronized HashMap<Integer, ArrayList<String>> acceptMatch(
             int matchId, int userId, String answer) throws SQLException {
 
@@ -808,7 +808,7 @@ public class DatabaseManager {
         return 0;
     }
 
-    // Rejects a match. The reports stay OPEN, so they can match with other reports.
+    // Rejects a match. The reports stay OPEN, so they can match with other reports
     public synchronized HashMap<Integer, ArrayList<String>> rejectMatch(int matchId, int userId)
             throws SQLException {
 

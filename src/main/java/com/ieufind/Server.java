@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 
 // Multi-threaded server: the loop accepts connections and gives
-// every client its own thread (ClientHandler), like in Week 10.
+// every client its own thread (ClientHandler), like in Week 10
 public class Server implements Runnable {
 
     public static final int DEFAULT_PORT = 5050;
@@ -87,8 +87,8 @@ public class Server implements Runnable {
         }
     }
 
-    // Sends the notifications to the users who are online.
-    // Offline users will see them in the Notifications tab after logging in.
+    // Sends the notifications to the users who are online
+    // Offline users will see them in the Notifications tab after logging in
     private void sendNotifications(HashMap<Integer, ArrayList<String>> toSend) {
 
         for (Integer userId : toSend.keySet()) {
@@ -107,9 +107,9 @@ public class Server implements Runnable {
 
     // ==================== CLIENT HANDLER (inner class) ====================
 
-    // Runs in its own thread and talks to one client.
-    // It reads a Message, does the work, and writes back a RESPONSE message.
-    // It is an inner class, so it can use onlineClients and strategy of the Server.
+    // Runs in its own thread and talks to one client
+    // It reads a Message, does the work, and writes back a RESPONSE message
+    // It is an inner class, so it can use onlineClients and strategy of the Server
     private class ClientHandler implements Runnable {
 
         private Socket socket;
