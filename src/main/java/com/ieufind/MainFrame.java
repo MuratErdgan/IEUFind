@@ -247,7 +247,6 @@ public class MainFrame extends JFrame {
 
     // ==================== BUTTON ACTIONS ====================
 
-    @SuppressWarnings("unchecked")
     private void showReports(Message.Type type, String title) {
 
         Message answer = sendRequest(new Message(type));
@@ -268,7 +267,6 @@ public class MainFrame extends JFrame {
         }
     }
 
-    @SuppressWarnings("unchecked")
     private void showMatches() {
 
         Message answer = sendRequest(new Message(Message.Type.GET_MY_MATCHES));
@@ -301,7 +299,6 @@ public class MainFrame extends JFrame {
         }
     }
 
-    @SuppressWarnings("unchecked")
     private void showNotifications() {
 
         Message answer = sendRequest(new Message(Message.Type.GET_NOTIFICATIONS));
@@ -448,7 +445,6 @@ public class MainFrame extends JFrame {
 
     // Finds the finder's security question of a match. Shows a message and returns null
     // if the match does not exist or the user is not the owner of the lost item
-    @SuppressWarnings("unchecked")
     private String findSecurityQuestion(int matchId) {
 
         Message answer = sendRequest(new Message(Message.Type.GET_MY_MATCHES));
