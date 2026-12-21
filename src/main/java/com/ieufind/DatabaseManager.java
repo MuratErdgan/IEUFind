@@ -35,10 +35,6 @@ public class DatabaseManager {
         this.databasePath = databasePath;
     }
 
-    public Path getDatabasePath() {
-        return databasePath;
-    }
-
     public Connection getConnection()
             throws SQLException {
 
@@ -625,25 +621,6 @@ public class DatabaseManager {
         }
 
         return notifications;
-    }
-
-    public int countUnreadNotifications(int userId) throws SQLException {
-
-        String sql = "SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = 0";
-
-        try (Connection connection = getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-
-            statement.setInt(1, userId);
-
-            try (ResultSet result = statement.executeQuery()) {
-                if (result.next()) {
-                    return result.getInt(1);
-                }
-            }
-        }
-
-        return 0;
     }
 
     public void markNotificationsAsRead(int userId) throws SQLException {

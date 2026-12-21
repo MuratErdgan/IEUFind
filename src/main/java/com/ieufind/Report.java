@@ -72,25 +72,6 @@ public abstract class Report implements Serializable {
         return text == null || text.trim().isEmpty();
     }
 
-    private String valueOrDash(String text) {
-        if (isEmpty(text)) {
-            return "-";
-        }
-        return text;
-    }
-
-    // Multi-line text used in the match details window
-    public String toDetailText() {
-        return "Item: " + itemName + "\n" +
-                "Category: " + category + "\n" +
-                "Color: " + valueOrDash(color) + "\n" +
-                "Brand: " + valueOrDash(brand) + "\n" +
-                "Location: " + location + "\n" +
-                getDateLabel() + ": " + itemDate + "\n" +
-                "Description: " + valueOrDash(description) + "\n" +
-                "Reported by: " + valueOrDash(ownerName);
-    }
-
     public int getId() {
         return id;
     }

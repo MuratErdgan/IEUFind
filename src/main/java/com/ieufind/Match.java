@@ -37,10 +37,6 @@ public class Match implements Serializable, Comparable<Match> {
         return foundReport;
     }
 
-    public double getSimilarityScore() {
-        return similarityScore;
-    }
-
     // Score as a whole percentage, e.g. 0.8234 -> 82
     public int getScorePercent() {
         return (int) Math.round(similarityScore * 100);
