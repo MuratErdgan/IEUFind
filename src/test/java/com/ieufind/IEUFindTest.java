@@ -17,7 +17,7 @@ import org.junit.rules.TemporaryFolder;
 public class IEUFindTest {
 
     private static final double DELTA = 0.0001;
-    private static final String ANSWER = "Beşiktaş";
+    private static final String ANSWER = "Besiktas";
 
     // JUnit creates an empty folder before each test and deletes it after
     @Rule
