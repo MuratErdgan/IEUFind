@@ -19,15 +19,16 @@ public class ErdoganBulut implements Runnable {
 
         boolean serverOnly = args.length > 0 && args[0].equalsIgnoreCase("server");
 
-        startServer(serverOnly);
+        ErdoganBulut app = new ErdoganBulut();
+        app.startServer(serverOnly);
 
         if (!serverOnly) {
             // run() below opens the client window on the Swing thread
-            SwingUtilities.invokeLater(new ErdoganBulut());
+            SwingUtilities.invokeLater(app);
         }
     }
 
-    private static void startServer(boolean serverOnly) {
+    private void startServer(boolean serverOnly) {
 
         try {
             Server server = new Server(Server.DEFAULT_PORT);

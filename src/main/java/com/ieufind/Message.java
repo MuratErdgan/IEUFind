@@ -31,22 +31,17 @@ public class Message implements Serializable {
     }
 
     // Answer from the server. result can be null.
-    public static Message response(boolean success, String text, Serializable result) {
-        Message message = new Message(Type.RESPONSE);
-        message.success = success;
-        message.text = text;
-        message.put("result", result);
-        return message;
+    public Message(boolean success, String text, Serializable result) {
+        this.type = Type.RESPONSE;
+        this.success = success;
+        this.text = text;
+        put("result", result);
     }
 
-    public static Message error(String text) {
-        return response(false, text, null);
-    }
-
-    public static Message notification(String text) {
-        Message message = new Message(Type.NOTIFICATION);
-        message.text = text;
-        return message;
+    // Notification pushed by the server (type should be NOTIFICATION)
+    public Message(Type type, String text) {
+        this.type = type;
+        this.text = text;
     }
 
     public Type getType() {

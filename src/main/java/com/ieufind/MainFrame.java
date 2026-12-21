@@ -336,7 +336,12 @@ public class MainFrame extends JFrame {
         colorBox.setEditable(true);
         locationBox.setEditable(true);
 
-        Report report = Report.create(type);
+        Report report;
+        if (type == Report.Type.LOST) {
+            report = new LostReport();
+        } else {
+            report = new FoundReport();
+        }
 
         JPanel panel = new JPanel(new GridLayout(0, 2, 5, 5));     // 0 = as many rows as needed
         panel.add(new JLabel("Item name *"));

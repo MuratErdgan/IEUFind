@@ -23,22 +23,29 @@ public class IEUFindTest {
     @Rule
     public TemporaryFolder folder = new TemporaryFolder();
 
-    private SimilarityStrategy calculator;
+    private WeightedSimilarityCalculator calculator;
+    private DatabaseManager database;
     private LocalDate today;
 
     @Before
     public void setUp() throws Exception {
-        DatabaseManager.setDatabasePath(new File(folder.getRoot(), "test.db").toPath());
-        DatabaseManager.createAllTables();
+        // Each test uses its own empty database file
+        database = new DatabaseManager(new File(folder.getRoot(), "test.db").toPath());
+        database.createAllTables();
         calculator = new WeightedSimilarityCalculator();
         today = LocalDate.now();
     }
 
     // Creates a report with the given values
-    private static Report createReport(Report.Type type, int userId, String name, String category,
-                                       String color, String brand, String location,
-                                       LocalDate date, String description) {
-        Report report = Report.create(type);
+    private Report createReport(Report.Type type, int userId, String name, String category,
+                                String color, String brand, String location,
+                                LocalDate date, String description) {
+        Report report;
+        if (type == Report.Type.LOST) {
+            report = new LostReport();
+        } else {
+            report = new FoundReport();
+        }
         report.setUserId(userId);
         report.setItemName(name);
         report.setCategory(category);
@@ -51,7 +58,7 @@ public class IEUFindTest {
     }
 
     // The same black iPhone is used in most tests
-    private static Report blackIphone(Report.Type type, int userId) {
+    private Report blackIphone(Report.Type type, int userId) {
         Report report = createReport(type, userId, "iPhone 13", "Electronics", "Black", "Apple",
                 "Library", LocalDate.now(), "black phone with a blue case");
         report.setSecurityQuestion("Which sticker is on the back?");
@@ -62,15 +69,15 @@ public class IEUFindTest {
     // Alice loses the phone, Bob finds it. Returns the id of the match.
     private int createMatch(int aliceId, int bobId) throws Exception {
         Report lost = blackIphone(Report.Type.LOST, aliceId);
-        DatabaseManager.addReport(lost);
-        DatabaseManager.findMatches(lost, calculator);
+        database.addReport(lost);
+        database.findMatches(lost, calculator);
 
         Report found = blackIphone(Report.Type.FOUND, bobId);
-        DatabaseManager.addReport(found);
-        DatabaseManager.findMatches(found, calculator);
+        database.addReport(found);
+        database.findMatches(found, calculator);
 
-        assertEquals(1, DatabaseManager.getMatchesForUser(aliceId).size());
-        return DatabaseManager.getMatchesForUser(aliceId).get(0).getId();
+        assertEquals(1, database.getMatchesForUser(aliceId).size());
+        return database.getMatchesForUser(aliceId).get(0).getId();
     }
 
     // ==================== SIMILARITY ====================
@@ -97,15 +104,15 @@ public class IEUFindTest {
 
     @Test
     public void testTurkishLettersAreNormalized() {
-        assertEquals(1.0, WeightedSimilarityCalculator.fieldSimilarity("İSTANBUL", "istanbul"), DELTA);
-        assertEquals(1.0, WeightedSimilarityCalculator.fieldSimilarity("Kütüphane", "kutuphane"), DELTA);
+        assertEquals(1.0, calculator.fieldSimilarity("İSTANBUL", "istanbul"), DELTA);
+        assertEquals(1.0, calculator.fieldSimilarity("Kütüphane", "kutuphane"), DELTA);
     }
 
     @Test
     public void testDateSimilarity() {
-        assertEquals(1.0, WeightedSimilarityCalculator.dateSimilarity(today, today), DELTA);
+        assertEquals(1.0, calculator.dateSimilarity(today, today), DELTA);
         // Found before it was lost: not possible
-        assertEquals(0.0, WeightedSimilarityCalculator.dateSimilarity(today, today.minusDays(1)), DELTA);
+        assertEquals(0.0, calculator.dateSimilarity(today, today.minusDays(1)), DELTA);
     }
 
     // ==================== REPORTS ====================
@@ -128,52 +135,52 @@ public class IEUFindTest {
 
     @Test
     public void testRegisterAndLogin() throws Exception {
-        DatabaseManager.register("batuhan", "batuhan@ieu.edu.tr", "1234");
+        database.register("batuhan", "batuhan@ieu.edu.tr", "1234");
 
-        User user = DatabaseManager.login("batuhan@ieu.edu.tr", "1234");
+        User user = database.login("batuhan@ieu.edu.tr", "1234");
         assertNotNull(user);
         assertEquals("batuhan", user.getUsername());
 
-        assertNull(DatabaseManager.login("batuhan@ieu.edu.tr", "wrong"));
+        assertNull(database.login("batuhan@ieu.edu.tr", "wrong"));
     }
 
     @Test(expected = IllegalArgumentException.class)
     public void testDuplicateEmail() throws Exception {
-        DatabaseManager.register("batuhan", "batuhan@ieu.edu.tr", "1234");
-        DatabaseManager.register("murat", "batuhan@ieu.edu.tr", "1234");
+        database.register("batuhan", "batuhan@ieu.edu.tr", "1234");
+        database.register("murat", "batuhan@ieu.edu.tr", "1234");
     }
 
     // ==================== MATCHING ====================
 
     @Test
     public void testAcceptMatchWithCorrectAnswer() throws Exception {
-        User alice = DatabaseManager.register("alice", "alice@ieu.edu.tr", "1234");
-        User bob = DatabaseManager.register("bob", "bob@ieu.edu.tr", "1234");
+        User alice = database.register("alice", "alice@ieu.edu.tr", "1234");
+        User bob = database.register("bob", "bob@ieu.edu.tr", "1234");
         int matchId = createMatch(alice.getId(), bob.getId());
 
-        DatabaseManager.acceptMatch(matchId, alice.getId(), ANSWER);
+        database.acceptMatch(matchId, alice.getId(), ANSWER);
 
-        Match match = DatabaseManager.getMatchById(matchId);
+        Match match = database.getMatchById(matchId);
         assertEquals(Match.Status.ACCEPTED, match.getStatus());
         assertEquals(Report.Status.MATCHED, match.getLostReport().getStatus());
     }
 
     @Test
     public void testThreeWrongAnswersRejectTheMatch() throws Exception {
-        User alice = DatabaseManager.register("alice", "alice@ieu.edu.tr", "1234");
-        User bob = DatabaseManager.register("bob", "bob@ieu.edu.tr", "1234");
+        User alice = database.register("alice", "alice@ieu.edu.tr", "1234");
+        User bob = database.register("bob", "bob@ieu.edu.tr", "1234");
         int matchId = createMatch(alice.getId(), bob.getId());
 
         for (int i = 1; i <= 2; i++) {
             try {
-                DatabaseManager.acceptMatch(matchId, alice.getId(), "wrong");
+                database.acceptMatch(matchId, alice.getId(), "wrong");
                 fail("Expected a wrong answer error");
             } catch (IllegalArgumentException e) {
                 // still PENDING, the user can try again
             }
         }
         // 3rd wrong answer: the match is rejected
-        DatabaseManager.acceptMatch(matchId, alice.getId(), "wrong");
-        assertEquals(Match.Status.REJECTED, DatabaseManager.getMatchById(matchId).getStatus());
+        database.acceptMatch(matchId, alice.getId(), "wrong");
+        assertEquals(Match.Status.REJECTED, database.getMatchById(matchId).getStatus());
     }
 }

@@ -57,7 +57,7 @@ public class WeightedSimilarityCalculator implements SimilarityStrategy {
 
     // For short fields like color or brand: same text gives 1.0,
     // otherwise we compare the words (e.g. "dark blue" and "blue" gives 0.5)
-    public static double fieldSimilarity(String first, String second) {
+    public double fieldSimilarity(String first, String second) {
 
         String a = normalize(first);
         String b = normalize(second);
@@ -74,7 +74,7 @@ public class WeightedSimilarityCalculator implements SimilarityStrategy {
     }
 
     // Jaccard similarity of the words: common words / all different words
-    public static double textSimilarity(String first, String second) {
+    public double textSimilarity(String first, String second) {
 
         HashSet<String> firstWords = toWords(first);
         HashSet<String> secondWords = toWords(second);
@@ -94,7 +94,7 @@ public class WeightedSimilarityCalculator implements SimilarityStrategy {
 
     // Same day gives 1.0, the score goes down every day and is 0 after MAX_DAY_DIFFERENCE days.
     // An item cannot be found before it was lost, so that case gives 0.
-    public static double dateSimilarity(LocalDate lostDate, LocalDate foundDate) {
+    public double dateSimilarity(LocalDate lostDate, LocalDate foundDate) {
 
         if (lostDate == null || foundDate == null) {
             return 0;
@@ -110,7 +110,7 @@ public class WeightedSimilarityCalculator implements SimilarityStrategy {
     }
 
     // Lower case, Turkish letters to English letters, extra spaces removed
-    public static String normalize(String text) {
+    public String normalize(String text) {
 
         if (text == null) {
             return "";
@@ -130,7 +130,7 @@ public class WeightedSimilarityCalculator implements SimilarityStrategy {
     }
 
     // Splits the text into a set of words. Very short words like "a" are ignored.
-    public static HashSet<String> toWords(String text) {
+    public HashSet<String> toWords(String text) {
 
         HashSet<String> words = new HashSet<String>();
         String normalized = normalize(text);

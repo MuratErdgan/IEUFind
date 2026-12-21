@@ -20,23 +20,26 @@ import java.util.Iterator;
 
 public class DatabaseManager {
 
-    private static Path databasePath =
-            Path.of("data", "ieufind.db");
+    private Path databasePath;
 
-    private DatabaseManager() {
-        // Prevent object creation
+    // Used to normalize the security answer before it is hashed
+    private WeightedSimilarityCalculator calculator = new WeightedSimilarityCalculator();
+
+    // Uses the normal database file data/ieufind.db
+    public DatabaseManager() {
+        this(Path.of("data", "ieufind.db"));
     }
 
-    // Lets the tests use a separate database file instead of data/ieufind.db
-    public static void setDatabasePath(Path path) {
-        databasePath = path;
+    // Lets the tests use a separate database file
+    public DatabaseManager(Path databasePath) {
+        this.databasePath = databasePath;
     }
 
-    public static Path getDatabasePath() {
+    public Path getDatabasePath() {
         return databasePath;
     }
 
-    public static Connection getConnection()
+    public Connection getConnection()
             throws SQLException {
 
         try {
@@ -64,14 +67,14 @@ public class DatabaseManager {
     }
 
     // Creates all tables. Order matters because of the foreign keys.
-    public static void createAllTables() throws SQLException {
+    public void createAllTables() throws SQLException {
         createUsersTable();
         createItemsTable();
         createMatchesTable();
         createNotificationsTable();
     }
 
-    public static void createUsersTable() throws SQLException {
+    public void createUsersTable() throws SQLException {
 
         String sql = "CREATE TABLE IF NOT EXISTS users (" +
                 "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
@@ -88,7 +91,7 @@ public class DatabaseManager {
         }
     }
 
-    public static void createItemsTable() throws SQLException {
+    public void createItemsTable() throws SQLException {
 
         String sql = "CREATE TABLE IF NOT EXISTS items (" +
                 "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
@@ -116,7 +119,7 @@ public class DatabaseManager {
         }
     }
 
-    public static void createMatchesTable() throws SQLException {
+    public void createMatchesTable() throws SQLException {
 
         String sql = "CREATE TABLE IF NOT EXISTS matches (" +
                 "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
@@ -138,7 +141,7 @@ public class DatabaseManager {
 
         }
     }
-    public static void createNotificationsTable() throws SQLException {
+    public void createNotificationsTable() throws SQLException {
 
         String sql = "CREATE TABLE IF NOT EXISTS notifications (" +
                 "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
@@ -160,7 +163,7 @@ public class DatabaseManager {
     // ==================== USER METHODS ====================
 
     // Saves a new user and returns it with its new id
-    public static User addUser(User user) throws SQLException {
+    public User addUser(User user) throws SQLException {
 
         String sql = "INSERT INTO users (username, email, password) VALUES (?, ?, ?)";
 
@@ -186,7 +189,7 @@ public class DatabaseManager {
     }
 
     // Finds a user by email, returns null if there is no such user
-    public static User findByEmail(String email) throws SQLException {
+    public User findByEmail(String email) throws SQLException {
 
         String sql = "SELECT id, username, email, password FROM users WHERE email = ?";
 
@@ -210,7 +213,7 @@ public class DatabaseManager {
     }
 
     // Finds a user by id, returns null if there is no such user
-    public static User findById(int id) throws SQLException {
+    public User findById(int id) throws SQLException {
 
         String sql = "SELECT id, username, email, password FROM users WHERE id = ?";
 
@@ -234,7 +237,7 @@ public class DatabaseManager {
     }
 
     // Checks email and password, returns the user if they are correct, otherwise null
-    public static User login(String email, String password) throws SQLException {
+    public User login(String email, String password) throws SQLException {
 
         User user = findByEmail(email);
 
@@ -250,7 +253,7 @@ public class DatabaseManager {
         return user;        // Login successful
     }
     // Checks the inputs, then saves the user. Throws an error with a readable message if something is wrong.
-    public static User register(String username, String email, String password) throws SQLException {
+    public User register(String username, String email, String password) throws SQLException {
 
         if (username == null || username.trim().isEmpty()) {
             throw new IllegalArgumentException("Username cannot be empty.");
@@ -281,7 +284,7 @@ public class DatabaseManager {
     }
 
     // Turns a password into a SHA-256 hash, so we never store the real password
-    public static String hashPassword(String password) {
+    public String hashPassword(String password) {
 
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
@@ -300,8 +303,8 @@ public class DatabaseManager {
     }
 
     // Answers are compared without caring about upper/lower case, Turkish letters or extra spaces
-    public static String hashAnswer(String answer) {
-        return hashPassword(WeightedSimilarityCalculator.normalize(answer));
+    public String hashAnswer(String answer) {
+        return hashPassword(calculator.normalize(answer));
     }
 
     // ==================== REPORT METHODS ====================
@@ -312,7 +315,7 @@ public class DatabaseManager {
             "JOIN users ON items.user_id = users.id ";
 
     // Saves a new report and sets its new id
-    public static Report addReport(Report report) throws SQLException {
+    public Report addReport(Report report) throws SQLException {
 
         String sql = "INSERT INTO items (user_id, item_name, category, color, brand, " +
                 "location, item_date, description, report_type, status, " +
@@ -358,7 +361,7 @@ public class DatabaseManager {
     }
 
     // Returns the report with this id, or null
-    public static Report getReportById(int id) throws SQLException {
+    public Report getReportById(int id) throws SQLException {
 
         String sql = SELECT_REPORT + "WHERE items.id = ?";
 
@@ -376,7 +379,7 @@ public class DatabaseManager {
     }
 
     // All reports of one user, newest first
-    public static ArrayList<Report> getReportsByUser(int userId) throws SQLException {
+    public ArrayList<Report> getReportsByUser(int userId) throws SQLException {
 
         String sql = SELECT_REPORT + "WHERE items.user_id = ? ORDER BY items.id DESC";
 
@@ -390,7 +393,7 @@ public class DatabaseManager {
 
     // Open reports of one type (LOST or FOUND). Only the server uses this, when matching.
     // Users never get this list; they only see their own reports and their matches.
-    public static ArrayList<Report> getOpenReportsByType(Report.Type type) throws SQLException {
+    public ArrayList<Report> getOpenReportsByType(Report.Type type) throws SQLException {
 
         String sql = SELECT_REPORT + "WHERE items.status = 'OPEN' AND items.report_type = ?";
 
@@ -402,7 +405,7 @@ public class DatabaseManager {
         }
     }
 
-    public static void updateReportStatus(int reportId, Report.Status status) throws SQLException {
+    public void updateReportStatus(int reportId, Report.Status status) throws SQLException {
 
         String sql = "UPDATE items SET status = ? WHERE id = ?";
 
@@ -416,13 +419,18 @@ public class DatabaseManager {
     }
 
     // Turns every row into a LostReport or FoundReport object
-    private static ArrayList<Report> readReports(PreparedStatement statement) throws SQLException {
+    private ArrayList<Report> readReports(PreparedStatement statement) throws SQLException {
 
         ArrayList<Report> reports = new ArrayList<Report>();
 
         try (ResultSet result = statement.executeQuery()) {
             while (result.next()) {
-                Report report = Report.create(Report.Type.valueOf(result.getString("report_type")));
+                Report report;
+                if (Report.Type.valueOf(result.getString("report_type")) == Report.Type.LOST) {
+                    report = new LostReport();
+                } else {
+                    report = new FoundReport();
+                }
 
                 report.setId(result.getInt("id"));
                 report.setUserId(result.getInt("user_id"));
@@ -453,7 +461,7 @@ public class DatabaseManager {
 
     // Saves a new PENDING match. Returns the new id,
     // or -1 if these two reports were already matched before.
-    public static int addMatch(int lostReportId, int foundReportId, double score) throws SQLException {
+    public int addMatch(int lostReportId, int foundReportId, double score) throws SQLException {
 
         String sql = "INSERT OR IGNORE INTO matches (lost_item_id, found_item_id, similarity_score) " +
                 "VALUES (?, ?, ?)";
@@ -481,7 +489,7 @@ public class DatabaseManager {
     }
 
     // Returns the match with both reports, or null
-    public static Match getMatchById(int matchId) throws SQLException {
+    public Match getMatchById(int matchId) throws SQLException {
 
         String sql = "SELECT * FROM matches WHERE id = ?";
 
@@ -499,7 +507,7 @@ public class DatabaseManager {
     }
 
     // All matches where the user owns the lost or the found report, highest score first
-    public static ArrayList<Match> getMatchesForUser(int userId) throws SQLException {
+    public ArrayList<Match> getMatchesForUser(int userId) throws SQLException {
 
         String sql = "SELECT matches.* FROM matches " +
                 "JOIN items lost ON matches.lost_item_id = lost.id " +
@@ -519,7 +527,7 @@ public class DatabaseManager {
     }
 
     // PENDING matches of a report, used to close them when another match is accepted
-    private static ArrayList<Match> getPendingMatchesForReport(int reportId) throws SQLException {
+    private ArrayList<Match> getPendingMatchesForReport(int reportId) throws SQLException {
 
         String sql = "SELECT * FROM matches WHERE status = 'PENDING' " +
                 "AND (lost_item_id = ? OR found_item_id = ?)";
@@ -533,7 +541,7 @@ public class DatabaseManager {
         }
     }
 
-    public static void updateMatchStatus(int matchId, Match.Status status) throws SQLException {
+    public void updateMatchStatus(int matchId, Match.Status status) throws SQLException {
 
         String sql = "UPDATE matches SET status = ? WHERE id = ?";
 
@@ -547,7 +555,7 @@ public class DatabaseManager {
     }
 
     // Reads the rows, then loads the two reports of every match
-    private static ArrayList<Match> readMatches(PreparedStatement statement) throws SQLException {
+    private ArrayList<Match> readMatches(PreparedStatement statement) throws SQLException {
 
         ArrayList<Match> matches = new ArrayList<Match>();
 
@@ -570,7 +578,7 @@ public class DatabaseManager {
     // Saves a new unread notification. matchId can be 0 if it is not about a match.
     // The message is also added to "toSend" (userId -> messages), so the server
     // can send it to the user right away if they are online.
-    public static void addNotification(int userId, int matchId, String message,
+    public void addNotification(int userId, int matchId, String message,
                                        HashMap<Integer, ArrayList<String>> toSend) throws SQLException {
 
         String sql = "INSERT INTO notifications (user_id, match_id, message) VALUES (?, ?, ?)";
@@ -595,7 +603,7 @@ public class DatabaseManager {
     }
 
     // All notifications of a user, newest first. Unread ones start with "[NEW] ".
-    public static ArrayList<String> getNotifications(int userId) throws SQLException {
+    public ArrayList<String> getNotifications(int userId) throws SQLException {
 
         String sql = "SELECT message, is_read FROM notifications WHERE user_id = ? ORDER BY id DESC";
         ArrayList<String> notifications = new ArrayList<String>();
@@ -619,7 +627,7 @@ public class DatabaseManager {
         return notifications;
     }
 
-    public static int countUnreadNotifications(int userId) throws SQLException {
+    public int countUnreadNotifications(int userId) throws SQLException {
 
         String sql = "SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = 0";
 
@@ -638,7 +646,7 @@ public class DatabaseManager {
         return 0;
     }
 
-    public static void markNotificationsAsRead(int userId) throws SQLException {
+    public void markNotificationsAsRead(int userId) throws SQLException {
 
         String sql = "UPDATE notifications SET is_read = 1 WHERE user_id = ?";
 
@@ -657,7 +665,7 @@ public class DatabaseManager {
 
     // Compares a new report with all open reports of the opposite type.
     // Creates a match and two notifications for every score above the threshold.
-    public static synchronized HashMap<Integer, ArrayList<String>> findMatches(
+    public synchronized HashMap<Integer, ArrayList<String>> findMatches(
             Report newReport, SimilarityStrategy strategy) throws SQLException {
 
         HashMap<Integer, ArrayList<String>> toSend = new HashMap<Integer, ArrayList<String>>();
@@ -715,7 +723,7 @@ public class DatabaseManager {
     //  - Wrong answer: an error with the number of tries left.
     //  - 3rd wrong answer: the match is REJECTED and the finder is told.
     // Check the match status after calling this method to know which one happened.
-    public static synchronized HashMap<Integer, ArrayList<String>> acceptMatch(
+    public synchronized HashMap<Integer, ArrayList<String>> acceptMatch(
             int matchId, int userId, String answer) throws SQLException {
 
         Match match = getMatchOfUser(matchId, userId);
@@ -778,7 +786,7 @@ public class DatabaseManager {
     }
 
     // The stored hash of the answer, only used inside the server
-    private static String getSecurityAnswerHash(int reportId) throws SQLException {
+    private String getSecurityAnswerHash(int reportId) throws SQLException {
 
         String sql = "SELECT security_answer FROM items WHERE id = ?";
 
@@ -798,7 +806,7 @@ public class DatabaseManager {
     }
 
     // Adds 1 to the wrong answers of a match and returns the new number
-    private static int addWrongAttempt(int matchId) throws SQLException {
+    private int addWrongAttempt(int matchId) throws SQLException {
 
         try (Connection connection = getConnection()) {
 
@@ -824,7 +832,7 @@ public class DatabaseManager {
     }
 
     // Rejects a match. The reports stay OPEN, so they can match with other reports.
-    public static synchronized HashMap<Integer, ArrayList<String>> rejectMatch(int matchId, int userId)
+    public synchronized HashMap<Integer, ArrayList<String>> rejectMatch(int matchId, int userId)
             throws SQLException {
 
         Match match = getMatchOfUser(matchId, userId);
@@ -844,7 +852,7 @@ public class DatabaseManager {
     }
 
     // After the item is given back, both reports become RETURNED
-    public static synchronized HashMap<Integer, ArrayList<String>> markReturned(int matchId, int userId)
+    public synchronized HashMap<Integer, ArrayList<String>> markReturned(int matchId, int userId)
             throws SQLException {
 
         Match match = getMatchOfUser(matchId, userId);
@@ -869,7 +877,7 @@ public class DatabaseManager {
     }
 
     // Loads the match and checks that the user is part of it
-    private static Match getMatchOfUser(int matchId, int userId) throws SQLException {
+    private Match getMatchOfUser(int matchId, int userId) throws SQLException {
 
         Match match = getMatchById(matchId);
 
@@ -885,7 +893,7 @@ public class DatabaseManager {
     }
 
     // Rejects every other pending match of a report and tells the user on the other side
-    private static void closeOtherMatches(int reportId, HashMap<Integer, ArrayList<String>> toSend)
+    private void closeOtherMatches(int reportId, HashMap<Integer, ArrayList<String>> toSend)
             throws SQLException {
 
         for (Match other : getPendingMatchesForReport(reportId)) {

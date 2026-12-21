@@ -5,7 +5,7 @@ import java.time.LocalDate;
 
 // Common fields of a lost or found report.
 // This class is abstract, so no object is created from it directly:
-// we always create a LostReport or a FoundReport (see Report.create).
+// we always create a LostReport or a FoundReport.
 // The two subclasses are in their own files: LostReport.java and FoundReport.java
 public abstract class Report implements Serializable {
 
@@ -33,16 +33,6 @@ public abstract class Report implements Serializable {
     // it as a hash and never sends it back, so nobody else can read it.
     private String securityQuestion;
     private String securityAnswer;
-
-    // Creates the correct subclass for a report type
-    public static Report create(Type type) {
-
-        if (type == Type.LOST) {
-            return new LostReport();
-        }
-
-        return new FoundReport();
-    }
 
     // LOST or FOUND
     public abstract Type getType();
@@ -77,11 +67,11 @@ public abstract class Report implements Serializable {
         }
     }
 
-    protected static boolean isEmpty(String text) {
+    protected boolean isEmpty(String text) {
         return text == null || text.trim().isEmpty();
     }
 
-    private static String valueOrDash(String text) {
+    private String valueOrDash(String text) {
         if (isEmpty(text)) {
             return "-";
         }
