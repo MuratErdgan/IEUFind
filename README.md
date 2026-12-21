@@ -34,7 +34,8 @@ src/main/java/com/ieufind/
   Report.java                        abstract class (Type and Status enums)
   LostReport.java                    extends Report
   FoundReport.java                   extends Report, also checks the security question
-  Match.java                         match with Status enum and ScoreComparator
+  Match.java                         match with Status enum
+  MatchScoreComparator.java          sorts matches by score (highest first)
   SimilarityStrategy.java            interface
   WeightedSimilarityCalculator.java  implements SimilarityStrategy
 src/test/java/com/ieufind/

@@ -11,7 +11,7 @@ import javax.swing.SwingUtilities;
 //  - Run it normally: starts the server (if it is not already running) and opens a client window.
 //    Run it a second time to open another client; the second one uses the same server.
 //  - Run it with the argument "server": only the server runs, no window.
-public class ErdoganBulut {
+public class ErdoganBulut implements Runnable {
 
     public static final String HOST = "localhost";
 
@@ -22,7 +22,8 @@ public class ErdoganBulut {
         startServer(serverOnly);
 
         if (!serverOnly) {
-            SwingUtilities.invokeLater(new StartClientTask());
+            // run() below opens the client window on the Swing thread
+            SwingUtilities.invokeLater(new ErdoganBulut());
         }
     }
 
@@ -46,20 +47,17 @@ public class ErdoganBulut {
     }
 
     // Opens the client on the Swing thread
-    private static class StartClientTask implements Runnable {
+    @Override
+    public void run() {
 
-        @Override
-        public void run() {
+        try {
+            MainFrame frame = new MainFrame(HOST, Server.DEFAULT_PORT);
+            frame.start();
 
-            try {
-                MainFrame frame = new MainFrame(HOST, Server.DEFAULT_PORT);
-                frame.start();
-
-            } catch (IOException e) {
-                JOptionPane.showMessageDialog(null,
-                        "Could not connect to the server: " + e.getMessage(),
-                        "IEUFind", JOptionPane.ERROR_MESSAGE);
-            }
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(null,
+                    "Could not connect to the server: " + e.getMessage(),
+                    "IEUFind", JOptionPane.ERROR_MESSAGE);
         }
     }
 }
