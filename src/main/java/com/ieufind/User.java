@@ -4,6 +4,7 @@ import java.io.Serializable;
 
 public class User implements Serializable {
 
+    //avoid for InvalidClassException
     private static final long serialVersionUID = 1L;
 
     private int id;
@@ -11,12 +12,15 @@ public class User implements Serializable {
     private String email;
     private String password;
 
+
+    //for new users
     public User(String username, String email, String password) {
         this.username = username;
         this.email = email;
         this.password = password;
     }
 
+    //for read from db
     public User(int id, String username, String email, String password) {
         this.id = id;
         this.username = username;

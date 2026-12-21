@@ -3,11 +3,13 @@ package com.ieufind;
 import java.io.Serializable;
 import java.time.LocalDate;
 
-// Common fields of a lost or found report.
+// Common fields of a lost or found report
 // This class is abstract, so no object is created from it directly:
-// we always create a LostReport or a FoundReport (see Report.create).
+// we always create a LostReport or a FoundReport
+// The two subclasses are in their own files: LostReport.java and FoundReport.java
 public abstract class Report implements Serializable {
 
+    //avoid for InvalidClassException
     private static final long serialVersionUID = 1L;
 
     // Same values as the CHECK constraints of the items table
@@ -27,21 +29,11 @@ public abstract class Report implements Serializable {
     private String description;
     private Status status = Status.OPEN;
 
-    // Only for found reports: a question about a special detail of the item.
+    // Only for found reports: a question about a special detail of the item
     // The answer is only sent once, from the client to the server. The server stores
-    // it as a hash and never sends it back, so nobody else can read it.
+    // it as a hash and never sends it back, so nobody else can read it
     private String securityQuestion;
     private String securityAnswer;
-
-    // Creates the correct subclass for a report type
-    public static Report create(Type type) {
-
-        if (type == Type.LOST) {
-            return new LostReport();
-        }
-
-        return new FoundReport();
-    }
 
     // LOST or FOUND
     public abstract Type getType();
@@ -52,7 +44,7 @@ public abstract class Report implements Serializable {
     // Text shown next to the date, e.g. "Date lost"
     public abstract String getDateLabel();
 
-    // Checks the required fields. Throws an error with a readable message if something is wrong.
+    // Checks the required fields. Throws an error with a readable message if something is wrong
     public void validate() {
 
         if (isEmpty(itemName)) {
@@ -76,27 +68,8 @@ public abstract class Report implements Serializable {
         }
     }
 
-    protected static boolean isEmpty(String text) {
+    protected boolean isEmpty(String text) {
         return text == null || text.trim().isEmpty();
-    }
-
-    private static String valueOrDash(String text) {
-        if (isEmpty(text)) {
-            return "-";
-        }
-        return text;
-    }
-
-    // Multi-line text used in the match details window
-    public String toDetailText() {
-        return "Item: " + itemName + "\n" +
-                "Category: " + category + "\n" +
-                "Color: " + valueOrDash(color) + "\n" +
-                "Brand: " + valueOrDash(brand) + "\n" +
-                "Location: " + location + "\n" +
-                getDateLabel() + ": " + itemDate + "\n" +
-                "Description: " + valueOrDash(description) + "\n" +
-                "Reported by: " + valueOrDash(ownerName);
     }
 
     public int getId() {
@@ -206,62 +179,5 @@ public abstract class Report implements Serializable {
     @Override
     public String toString() {
         return itemName + " (" + category + ")";
-    }
-
-    // ==================== SUBCLASSES ====================
-
-    public static class LostReport extends Report {
-
-        private static final long serialVersionUID = 1L;
-
-        @Override
-        public Type getType() {
-            return Type.LOST;
-        }
-
-        @Override
-        public Type getOppositeType() {
-            return Type.FOUND;
-        }
-
-        @Override
-        public String getDateLabel() {
-            return "Date lost";
-        }
-    }
-
-    public static class FoundReport extends Report {
-
-        private static final long serialVersionUID = 1L;
-
-        @Override
-        public Type getType() {
-            return Type.FOUND;
-        }
-
-        @Override
-        public Type getOppositeType() {
-            return Type.LOST;
-        }
-
-        @Override
-        public String getDateLabel() {
-            return "Date found";
-        }
-
-        // A found report also needs a security question and its answer
-        @Override
-        public void validate() {
-
-            super.validate();
-
-            if (isEmpty(getSecurityQuestion())) {
-                throw new IllegalArgumentException("Please write a security question about a special detail of the item.");
-            }
-
-            if (isEmpty(getSecurityAnswer())) {
-                throw new IllegalArgumentException("Please write the answer of the security question.");
-            }
-        }
     }
 }

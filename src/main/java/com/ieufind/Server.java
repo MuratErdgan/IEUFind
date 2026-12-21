@@ -12,13 +12,14 @@ import java.util.ArrayList;
 import java.util.HashMap;
 
 // Multi-threaded server: the loop accepts connections and gives
-// every client its own thread (ClientHandler), like in Week 10.
+// every client its own thread (ClientHandler), like in Week 10
 public class Server implements Runnable {
 
     public static final int DEFAULT_PORT = 5050;
 
     private ServerSocket serverSocket;
     private SimilarityStrategy strategy;
+    private DatabaseManager database;
     private volatile boolean running;
 
     // userId -> the connection of that user, only for users who are logged in
@@ -29,7 +30,8 @@ public class Server implements Runnable {
 
     // Use port 0 to let the system choose a free port (used in tests)
     public Server(int port) throws IOException, SQLException {
-        DatabaseManager.createAllTables();
+        database = new DatabaseManager();
+        database.createAllTables();
         strategy = new WeightedSimilarityCalculator();
         serverSocket = new ServerSocket(port);
     }
@@ -85,8 +87,8 @@ public class Server implements Runnable {
         }
     }
 
-    // Sends the notifications to the users who are online.
-    // Offline users will see them in the Notifications tab after logging in.
+    // Sends the notifications to the users who are online
+    // Offline users will see them in the Notifications tab after logging in
     private void sendNotifications(HashMap<Integer, ArrayList<String>> toSend) {
 
         for (Integer userId : toSend.keySet()) {
@@ -97,7 +99,7 @@ public class Server implements Runnable {
 
             if (handler != null) {
                 for (String text : toSend.get(userId)) {
-                    handler.send(Message.notification(text));
+                    handler.send(new Message(Message.Type.NOTIFICATION, text));
                 }
             }
         }
@@ -105,9 +107,9 @@ public class Server implements Runnable {
 
     // ==================== CLIENT HANDLER (inner class) ====================
 
-    // Runs in its own thread and talks to one client.
-    // It reads a Message, does the work, and writes back a RESPONSE message.
-    // It is an inner class, so it can use onlineClients and strategy of the Server.
+    // Runs in its own thread and talks to one client
+    // It reads a Message, does the work, and writes back a RESPONSE message
+    // It is an inner class, so it can use onlineClients and strategy of the Server
     private class ClientHandler implements Runnable {
 
         private Socket socket;
@@ -179,57 +181,57 @@ public class Server implements Runnable {
                 Message.Type type = request.getType();
 
                 if (type != Message.Type.REGISTER && type != Message.Type.LOGIN && loggedInUser == null) {
-                    return Message.error("Please log in first.");
+                    return new Message(false, "Please log in first.", null);
                 }
 
                 switch (type) {
                     case REGISTER:
-                        User user = DatabaseManager.register(request.getString("username"),
+                        User user = database.register(request.getString("username"),
                                 request.getString("email"), request.getString("password"));
-                        return Message.response(true, "Registration successful. You can log in now.",
+                        return new Message(true, "Registration successful. You can log in now.",
                                 user.withoutPassword());
                     case LOGIN:
                         return login(request);
                     case LOGOUT:
                         logout();
-                        return Message.response(true, "Logged out.", null);
+                        return new Message(true, "Logged out.", null);
                     case ADD_REPORT:
                         return addReport(request);
                     case GET_MY_REPORTS:
-                        return Message.response(true, "", DatabaseManager.getReportsByUser(loggedInUser.getId()));
+                        return new Message(true, "", database.getReportsByUser(loggedInUser.getId()));
                     case GET_MY_MATCHES:
-                        return Message.response(true, "", DatabaseManager.getMatchesForUser(loggedInUser.getId()));
+                        return new Message(true, "", database.getMatchesForUser(loggedInUser.getId()));
                     case ACCEPT_MATCH:
                         return acceptMatch(request);
                     case REJECT_MATCH:
-                        sendNotifications(DatabaseManager.rejectMatch(request.getInt("matchId"), loggedInUser.getId()));
-                        return Message.response(true, "Match rejected.", null);
+                        sendNotifications(database.rejectMatch(request.getInt("matchId"), loggedInUser.getId()));
+                        return new Message(true, "Match rejected.", null);
                     case MARK_RETURNED:
-                        sendNotifications(DatabaseManager.markReturned(request.getInt("matchId"), loggedInUser.getId()));
-                        return Message.response(true, "Item marked as returned.", null);
+                        sendNotifications(database.markReturned(request.getInt("matchId"), loggedInUser.getId()));
+                        return new Message(true, "Item marked as returned.", null);
                     case GET_NOTIFICATIONS:
-                        return Message.response(true, "", DatabaseManager.getNotifications(loggedInUser.getId()));
+                        return new Message(true, "", database.getNotifications(loggedInUser.getId()));
                     case MARK_NOTIFICATIONS_READ:
-                        DatabaseManager.markNotificationsAsRead(loggedInUser.getId());
-                        return Message.response(true, "All notifications marked as read.", null);
+                        database.markNotificationsAsRead(loggedInUser.getId());
+                        return new Message(true, "All notifications marked as read.", null);
                     default:
-                        return Message.error("Unknown request.");
+                        return new Message(false, "Unknown request.", null);
                 }
 
             } catch (IllegalArgumentException e) {
-                return Message.error(e.getMessage());
+                return new Message(false, e.getMessage(), null);
             } catch (SQLException e) {
                 e.printStackTrace();
-                return Message.error("Database error: " + e.getMessage());
+                return new Message(false, "Database error: " + e.getMessage(), null);
             }
         }
 
         private Message login(Message request) throws SQLException {
 
-            User user = DatabaseManager.login(request.getString("email"), request.getString("password"));
+            User user = database.login(request.getString("email"), request.getString("password"));
 
             if (user == null) {
-                return Message.error("Wrong email or password.");
+                return new Message(false, "Wrong email or password.", null);
             }
 
             logout();      // if this connection was logged in as someone else before
@@ -239,7 +241,7 @@ public class Server implements Runnable {
                 onlineClients.put(user.getId(), this);
             }
 
-            return Message.response(true, "Welcome, " + user.getUsername() + "!", user.withoutPassword());
+            return new Message(true, "Welcome, " + user.getUsername() + "!", user.withoutPassword());
         }
 
         private void logout() {
@@ -259,15 +261,15 @@ public class Server implements Runnable {
         private Message acceptMatch(Message request) throws SQLException {
 
             int matchId = request.getInt("matchId");
-            sendNotifications(DatabaseManager.acceptMatch(matchId, loggedInUser.getId(), request.getString("answer")));
+            sendNotifications(database.acceptMatch(matchId, loggedInUser.getId(), request.getString("answer")));
 
             // A 3rd wrong answer rejects the match instead of accepting it
-            if (DatabaseManager.getMatchById(matchId).getStatus() == Match.Status.REJECTED) {
-                return Message.error("Wrong answer. The match was rejected after "
-                        + DatabaseManager.MAX_WRONG_ANSWERS + " wrong answers.");
+            if (database.getMatchById(matchId).getStatus() == Match.Status.REJECTED) {
+                return new Message(false, "Wrong answer. The match was rejected after "
+                        + DatabaseManager.MAX_WRONG_ANSWERS + " wrong answers.", null);
             }
 
-            return Message.response(true, "Correct answer! Match accepted. Check your notifications for contact details.", null);
+            return new Message(true, "Correct answer! Match accepted. Check your notifications for contact details.", null);
         }
 
         private Message addReport(Message request) throws SQLException {
@@ -283,9 +285,9 @@ public class Server implements Runnable {
             report.setStatus(Report.Status.OPEN);
             report.validate();
 
-            DatabaseManager.addReport(report);
+            database.addReport(report);
 
-            HashMap<Integer, ArrayList<String>> toSend = DatabaseManager.findMatches(report, strategy);
+            HashMap<Integer, ArrayList<String>> toSend = database.findMatches(report, strategy);
             sendNotifications(toSend);
 
             // Every match sends one notification to the owner of the new report
@@ -299,7 +301,7 @@ public class Server implements Runnable {
                 text += " " + matchCount + " possible match(es) found! See the Matches tab.";
             }
 
-            return Message.response(true, text, report);
+            return new Message(true, text, report);
         }
     }
 }

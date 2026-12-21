@@ -27,8 +27,8 @@ import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 
-// The client: one window with buttons on the left and a text area on the right.
-// Forms are shown with JOptionPane. It also holds the socket connection to the server.
+// The client: one window with buttons on the left and a text area on the right
+// Forms are shown with JOptionPane. It also holds the socket connection to the server
 public class MainFrame extends JFrame {
 
     private static final long serialVersionUID = 1L;
@@ -49,7 +49,7 @@ public class MainFrame extends JFrame {
             "Sports Center", "Parking Lot", "Shuttle Stop"
     };
 
-    // Button texts. The listener uses them to know which button was clicked.
+    // Button texts. The listener uses them to know which button was clicked
     private static final String LOST = "Report Lost Item";
     private static final String FOUND = "Report Found Item";
     private static final String MY_REPORTS = "My Reports";
@@ -111,7 +111,7 @@ public class MainFrame extends JFrame {
         setLocationRelativeTo(null);
     }
 
-    // Asks for email and password until the user logs in. Closes the app on "Exit".
+    // Asks for email and password until the user logs in. Closes the app on "Exit"
     public void start() {
 
         while (user == null) {
@@ -157,8 +157,8 @@ public class MainFrame extends JFrame {
         setVisible(true);
     }
 
-    // Register form: username, email, password and confirm password.
-    // If something is wrong, the form opens again with the values the user already typed.
+    // Register form: username, email, password and confirm password
+    // If something is wrong, the form opens again with the values the user already typed
     private void showRegisterForm(String email) {
 
         JTextField usernameField = new JTextField(20);
@@ -206,8 +206,8 @@ public class MainFrame extends JFrame {
 
     // ==================== CONNECTION ====================
 
-    // Sends a message and waits for the answer.
-    // synchronized: only one request at a time, so answers do not get mixed.
+    // Sends a message and waits for the answer
+    // synchronized: only one request at a time, so answers do not get mixed
     private synchronized Message send(Message request) throws IOException {
 
         output.writeObject(request);
@@ -226,7 +226,7 @@ public class MainFrame extends JFrame {
         }
     }
 
-    // Sends a request and returns the answer. Shows an error and returns null if it fails.
+    // Sends a request and returns the answer. Shows an error and returns null if it fails
     private Message sendRequest(Message request) {
 
         try {
@@ -247,7 +247,6 @@ public class MainFrame extends JFrame {
 
     // ==================== BUTTON ACTIONS ====================
 
-    @SuppressWarnings("unchecked")
     private void showReports(Message.Type type, String title) {
 
         Message answer = sendRequest(new Message(type));
@@ -268,7 +267,6 @@ public class MainFrame extends JFrame {
         }
     }
 
-    @SuppressWarnings("unchecked")
     private void showMatches() {
 
         Message answer = sendRequest(new Message(Message.Type.GET_MY_MATCHES));
@@ -301,7 +299,6 @@ public class MainFrame extends JFrame {
         }
     }
 
-    @SuppressWarnings("unchecked")
     private void showNotifications() {
 
         Message answer = sendRequest(new Message(Message.Type.GET_NOTIFICATIONS));
@@ -336,7 +333,12 @@ public class MainFrame extends JFrame {
         colorBox.setEditable(true);
         locationBox.setEditable(true);
 
-        Report report = Report.create(type);
+        Report report;
+        if (type == Report.Type.LOST) {
+            report = new LostReport();
+        } else {
+            report = new FoundReport();
+        }
 
         JPanel panel = new JPanel(new GridLayout(0, 2, 5, 5));     // 0 = as many rows as needed
         panel.add(new JLabel("Item name *"));
@@ -442,8 +444,7 @@ public class MainFrame extends JFrame {
     }
 
     // Finds the finder's security question of a match. Shows a message and returns null
-    // if the match does not exist or the user is not the owner of the lost item.
-    @SuppressWarnings("unchecked")
+    // if the match does not exist or the user is not the owner of the lost item
     private String findSecurityQuestion(int matchId) {
 
         Message answer = sendRequest(new Message(Message.Type.GET_MY_MATCHES));
@@ -468,7 +469,7 @@ public class MainFrame extends JFrame {
 
     // ==================== INNER CLASSES ====================
 
-    // One listener for all buttons. getActionCommand() returns the text of the clicked button.
+    // One listener for all buttons. getActionCommand() returns the text of the clicked button
     private class MenuButtonListener implements ActionListener {
 
         @Override
@@ -502,7 +503,7 @@ public class MainFrame extends JFrame {
     }
 
     // Reads everything the server sends. Answers go into the queue for send(),
-    // notifications are shown in the window.
+    // notifications are shown in the window
     private class ServerListenerThread extends Thread {
 
         @Override

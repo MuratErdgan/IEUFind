@@ -3,10 +3,10 @@ package com.ieufind;
 import java.io.Serializable;
 import java.util.HashMap;
 
-// Everything sent over the socket is a Message (with ObjectOutputStream, so it is Serializable).
-//  - The client sends a request, e.g. type LOGIN with "email" and "password".
-//  - The server answers with type RESPONSE (success or error, a text and maybe a "result").
-//  - The server can also send type NOTIFICATION on its own, when a match is found.
+// Everything sent over the socket is a Message (with ObjectOutputStream, so it is Serializable)
+//  - The client sends a request, e.g. type LOGIN with "email" and "password"
+//  - The server answers with type RESPONSE (success or error, a text and maybe a "result")
+//  - The server can also send type NOTIFICATION on its own, when a match is found
 public class Message implements Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -30,23 +30,18 @@ public class Message implements Serializable {
         this.type = type;
     }
 
-    // Answer from the server. result can be null.
-    public static Message response(boolean success, String text, Serializable result) {
-        Message message = new Message(Type.RESPONSE);
-        message.success = success;
-        message.text = text;
-        message.put("result", result);
-        return message;
+    // Answer from the server. result can be null
+    public Message(boolean success, String text, Serializable result) {
+        this.type = Type.RESPONSE;
+        this.success = success;
+        this.text = text;
+        put("result", result);
     }
 
-    public static Message error(String text) {
-        return response(false, text, null);
-    }
-
-    public static Message notification(String text) {
-        Message message = new Message(Type.NOTIFICATION);
-        message.text = text;
-        return message;
+    // Notification pushed by the server (type should be NOTIFICATION)
+    public Message(Type type, String text) {
+        this.type = type;
+        this.text = text;
     }
 
     public Type getType() {
