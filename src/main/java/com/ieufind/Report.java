@@ -9,6 +9,7 @@ import java.time.LocalDate;
 // The two subclasses are in their own files: LostReport.java and FoundReport.java
 public abstract class Report implements Serializable {
 
+    //avoid for InvalidClassException
     private static final long serialVersionUID = 1L;
 
     // Same values as the CHECK constraints of the items table
