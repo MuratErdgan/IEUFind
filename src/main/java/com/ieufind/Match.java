@@ -3,7 +3,7 @@ package com.ieufind;
 import java.io.Serializable;
 
 // A possible match between one lost report and one found report
-public class Match implements Serializable {
+public class Match implements Serializable, Comparable<Match> {
 
     private static final long serialVersionUID = 1L;
 
@@ -75,5 +75,12 @@ public class Match implements Serializable {
     public String toString() {
         return "Match{id=" + id + ", lost=" + lostReport + ", found=" + foundReport +
                 ", score=" + getScorePercent() + "%, status=" + status + "}";
+    }
+
+    // Natural order of matches: the highest score comes first.
+    // Collections.sort(matches) uses this method.
+    @Override
+    public int compareTo(Match other) {
+        return Double.compare(other.similarityScore, this.similarityScore);
     }
 }

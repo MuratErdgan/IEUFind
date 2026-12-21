@@ -521,7 +521,7 @@ public class DatabaseManager {
             statement.setInt(2, userId);
 
             ArrayList<Match> matches = readMatches(statement);
-            Collections.sort(matches, new MatchScoreComparator());
+            Collections.sort(matches);   // uses Match.compareTo (highest score first)
             return matches;
         }
     }
