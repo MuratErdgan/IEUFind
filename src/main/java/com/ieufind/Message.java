@@ -6,7 +6,6 @@ import java.util.HashMap;
 // Everything sent over the socket is a Message (with ObjectOutputStream, so it is Serializable)
 //  - The client sends a request, e.g. type LOGIN with "email" and "password"
 //  - The server answers with type RESPONSE (success or error, a text and maybe a "result")
-//  - The server can also send type NOTIFICATION on its own, when a match is found
 public class Message implements Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -17,8 +16,8 @@ public class Message implements Serializable {
         GET_MY_REPORTS, GET_MY_MATCHES,
         ACCEPT_MATCH, REJECT_MATCH, MARK_RETURNED,
         GET_NOTIFICATIONS, MARK_NOTIFICATIONS_READ,
-        // messages from the server
-        RESPONSE, NOTIFICATION
+        // answer from the server
+        RESPONSE
     }
 
     private Type type;
@@ -36,12 +35,6 @@ public class Message implements Serializable {
         this.success = success;
         this.text = text;
         put("result", result);
-    }
-
-    // Notification pushed by the server (type should be NOTIFICATION)
-    public Message(Type type, String text) {
-        this.type = type;
-        this.text = text;
     }
 
     public Type getType() {

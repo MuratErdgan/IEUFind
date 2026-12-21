@@ -12,8 +12,6 @@ import java.net.Socket;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
-import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.TimeUnit;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -25,15 +23,12 @@ import javax.swing.JPasswordField;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
-import javax.swing.SwingUtilities;
 
 // The client: one window with buttons on the left and a text area on the right
 // Forms are shown with JOptionPane. It also holds the socket connection to the server
 public class MainFrame extends JFrame {
 
     private static final long serialVersionUID = 1L;
-
-    private static final int ANSWER_TIMEOUT_SECONDS = 10;
 
     private static final String[] CATEGORIES = {
             "Electronics", "Wallet / Purse", "Keys", "ID / Card", "Bag",
@@ -64,7 +59,6 @@ public class MainFrame extends JFrame {
     private Socket socket;
     private ObjectOutputStream output;
     private ObjectInputStream input;
-    private LinkedBlockingQueue<Message> answers = new LinkedBlockingQueue<Message>();
 
     // ---------- Window ----------
     private User user;      // null until login
@@ -77,10 +71,6 @@ public class MainFrame extends JFrame {
         output = new ObjectOutputStream(socket.getOutputStream());
         output.flush();
         input = new ObjectInputStream(socket.getInputStream());
-
-        ServerListenerThread listenerThread = new ServerListenerThread();
-        listenerThread.setDaemon(true);
-        listenerThread.start();
 
         setTitle("IEUFind");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -206,23 +196,17 @@ public class MainFrame extends JFrame {
 
     // ==================== CONNECTION ====================
 
-    // Sends a message and waits for the answer
-    // synchronized: only one request at a time, so answers do not get mixed
-    private synchronized Message send(Message request) throws IOException {
+    // Sends a message and waits for the answer of the server
+    private Message send(Message request) throws IOException {
 
         output.writeObject(request);
         output.flush();
         output.reset();
 
         try {
-            Message answer = answers.poll(ANSWER_TIMEOUT_SECONDS, TimeUnit.SECONDS);
-            if (answer == null) {
-                throw new IOException("The server did not answer.");
-            }
-            return answer;
-
-        } catch (InterruptedException e) {
-            throw new IOException("Waiting for the server was interrupted.");
+            return (Message) input.readObject();
+        } catch (ClassNotFoundException e) {
+            throw new IOException("Unknown answer from the server.");
         }
     }
 
@@ -499,53 +483,6 @@ public class MainFrame extends JFrame {
                 setVisible(false);
                 start();          // ask for login again
             }
-        }
-    }
-
-    // Reads everything the server sends. Answers go into the queue for send(),
-    // notifications are shown in the window
-    private class ServerListenerThread extends Thread {
-
-        @Override
-        public void run() {
-
-            try {
-                while (true) {
-                    Message message = (Message) input.readObject();
-
-                    if (message.getType() == Message.Type.NOTIFICATION) {
-                        // Swing must only be changed on the Swing thread
-                        SwingUtilities.invokeLater(new ShowNotificationTask(message.getText()));
-                    } else {
-                        answers.put(message);
-                    }
-                }
-
-            } catch (IOException | ClassNotFoundException | InterruptedException e) {
-                SwingUtilities.invokeLater(new ShowNotificationTask("Connection to the server was lost."));
-            }
-        }
-    }
-
-    // Runs on the Swing thread: adds the notification to the text area and shows a popup
-    private class ShowNotificationTask implements Runnable {
-
-        private String text;
-
-        ShowNotificationTask(String text) {
-            this.text = text;
-        }
-
-        @Override
-        public void run() {
-
-            if (user == null) {
-                return;       // nobody is logged in
-            }
-
-            outputArea.append("\n*** NEW NOTIFICATION: " + text + "\n");
-            JOptionPane.showMessageDialog(MainFrame.this, text, "IEUFind Notification",
-                    JOptionPane.INFORMATION_MESSAGE);
         }
     }
 }
