@@ -66,18 +66,18 @@ public class IEUFindTest {
         return report;
     }
 
-    // Alice loses the phone, Bob finds it. Returns the id of the match
-    private int createMatch(int aliceId, int bobId) throws Exception {
-        Report lost = blackIphone(Report.Type.LOST, aliceId);
+    // Murat loses the phone, Batuhan finds it. Returns the id of the match
+    private int createMatch(int muratId, int batuhanId) throws Exception {
+        Report lost = blackIphone(Report.Type.LOST, muratId);
         database.addReport(lost);
         database.findMatches(lost, calculator);
 
-        Report found = blackIphone(Report.Type.FOUND, bobId);
+        Report found = blackIphone(Report.Type.FOUND, batuhanId);
         database.addReport(found);
         database.findMatches(found, calculator);
 
-        assertEquals(1, database.getMatchesForUser(aliceId).size());
-        return database.getMatchesForUser(aliceId).get(0).getId();
+        assertEquals(1, database.getMatchesForUser(muratId).size());
+        return database.getMatchesForUser(muratId).get(0).getId();
     }
 
     // ==================== SIMILARITY ====================
@@ -145,11 +145,11 @@ public class IEUFindTest {
 
     @Test
     public void testAcceptMatchWithCorrectAnswer() throws Exception {
-        User alice = database.register("alice", "alice@ieu.edu.tr", "1234");
-        User bob = database.register("bob", "bob@ieu.edu.tr", "1234");
-        int matchId = createMatch(alice.getId(), bob.getId());
+        User murat = database.register("murat", "murat@ieu.edu.tr", "1234");
+        User batuhan = database.register("batuhan", "batuhan@ieu.edu.tr", "1234");
+        int matchId = createMatch(murat.getId(), batuhan.getId());
 
-        database.acceptMatch(matchId, alice.getId(), ANSWER);
+        database.acceptMatch(matchId, murat.getId(), ANSWER);
 
         Match match = database.getMatchById(matchId);
         assertEquals(Match.Status.ACCEPTED, match.getStatus());
@@ -158,20 +158,20 @@ public class IEUFindTest {
 
     @Test
     public void testThreeWrongAnswersRejectTheMatch() throws Exception {
-        User alice = database.register("alice", "alice@ieu.edu.tr", "1234");
-        User bob = database.register("bob", "bob@ieu.edu.tr", "1234");
-        int matchId = createMatch(alice.getId(), bob.getId());
+        User murat = database.register("murat", "murat@ieu.edu.tr", "1234");
+        User batuhan = database.register("batuhan", "batuhan@ieu.edu.tr", "1234");
+        int matchId = createMatch(murat.getId(), batuhan.getId());
 
         for (int i = 1; i <= 2; i++) {
             try {
-                database.acceptMatch(matchId, alice.getId(), "wrong");
+                database.acceptMatch(matchId, murat.getId(), "wrong");
                 fail("Expected a wrong answer error");
             } catch (IllegalArgumentException e) {
                 // still PENDING, the user can try again
             }
         }
         // 3rd wrong answer: the match is rejected
-        database.acceptMatch(matchId, alice.getId(), "wrong");
+        database.acceptMatch(matchId, murat.getId(), "wrong");
         assertEquals(Match.Status.REJECTED, database.getMatchById(matchId).getStatus());
     }
 }
