@@ -15,7 +15,6 @@ import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.Iterator;
 
 public class DatabaseManager {
@@ -572,10 +571,8 @@ public class DatabaseManager {
     // ==================== NOTIFICATION METHODS ====================
 
     // Saves a new unread notification. matchId can be 0 if it is not about a match
-    // The message is also added to "toSend" (userId -> messages), so the server
-    // can send it to the user right away if they are online
-    public void addNotification(int userId, int matchId, String message,
-                                       HashMap<Integer, ArrayList<String>> toSend) throws SQLException {
+    // The user sees it with the Notifications button
+    public void addNotification(int userId, int matchId, String message) throws SQLException {
 
         String sql = "INSERT INTO notifications (user_id, match_id, message) VALUES (?, ?, ?)";
 
@@ -591,11 +588,6 @@ public class DatabaseManager {
             statement.setString(3, message);
             statement.executeUpdate();
         }
-
-        if (!toSend.containsKey(userId)) {
-            toSend.put(userId, new ArrayList<String>());
-        }
-        toSend.get(userId).add(message);
     }
 
     // All notifications of a user, newest first. Unread ones start with "[NEW] "
@@ -638,14 +630,13 @@ public class DatabaseManager {
     // ==================== MATCHING ====================
     // These methods are synchronized because every client has its own thread on the server:
     // two threads cannot accept the same match at the same time
-    // Each method returns the notifications it created (userId -> messages)
 
     // Compares a new report with all open reports of the opposite type
     // Creates a match and two notifications for every score above the threshold
-    public synchronized HashMap<Integer, ArrayList<String>> findMatches(
-            Report newReport, SimilarityStrategy strategy) throws SQLException {
+    // Returns the number of new matches
+    public synchronized int findMatches(Report newReport, SimilarityStrategy strategy) throws SQLException {
 
-        HashMap<Integer, ArrayList<String>> toSend = new HashMap<Integer, ArrayList<String>>();
+        int matchCount = 0;
         ArrayList<Report> candidates = getOpenReportsByType(newReport.getOppositeType());
 
         Iterator<Report> iterator = candidates.iterator();
@@ -677,18 +668,19 @@ public class DatabaseManager {
                 continue;      // already matched before
             }
 
+            matchCount++;
             int percent = (int) Math.round(score * 100);
 
             addNotification(lost.getUserId(), matchId,
                     "Possible match (" + percent + "%) for your lost item '" + lost.getItemName() +
-                    "': someone found '" + found.getItemName() + "' at " + found.getLocation() + ".", toSend);
+                    "': someone found '" + found.getItemName() + "' at " + found.getLocation() + ".");
 
             addNotification(found.getUserId(), matchId,
                     "Possible match (" + percent + "%) for the item you found '" + found.getItemName() +
-                    "': someone lost '" + lost.getItemName() + "' at " + lost.getLocation() + ".", toSend);
+                    "': someone lost '" + lost.getItemName() + "' at " + lost.getLocation() + ".");
         }
 
-        return toSend;
+        return matchCount;
     }
 
     public static final int MAX_WRONG_ANSWERS = 3;
@@ -700,8 +692,7 @@ public class DatabaseManager {
     //  - Wrong answer: an error with the number of tries left
     //  - 3rd wrong answer: the match is REJECTED and the finder is told
     // Check the match status after calling this method to know which one happened
-    public synchronized HashMap<Integer, ArrayList<String>> acceptMatch(
-            int matchId, int userId, String answer) throws SQLException {
+    public synchronized void acceptMatch(int matchId, int userId, String answer) throws SQLException {
 
         Match match = getMatchOfUser(matchId, userId);
         Report lost = match.getLostReport();
@@ -720,8 +711,6 @@ public class DatabaseManager {
             throw new IllegalArgumentException("One of these items is already matched or returned.");
         }
 
-        HashMap<Integer, ArrayList<String>> toSend = new HashMap<Integer, ArrayList<String>>();
-
         // ---------- Check the security answer ----------
         if (answer == null || !hashAnswer(answer).equals(getSecurityAnswerHash(found.getId()))) {
 
@@ -735,8 +724,8 @@ public class DatabaseManager {
             updateMatchStatus(matchId, Match.Status.REJECTED);
             addNotification(found.getUserId(), matchId,
                     "The possible match for '" + found.getItemName() + "' was rejected: " +
-                    "the security question was answered wrong " + MAX_WRONG_ANSWERS + " times.", toSend);
-            return toSend;
+                    "the security question was answered wrong " + MAX_WRONG_ANSWERS + " times.");
+            return;
         }
 
         // ---------- Correct answer ----------
@@ -745,21 +734,19 @@ public class DatabaseManager {
         updateReportStatus(found.getId(), Report.Status.MATCHED);
 
         // Close the other pending matches of both reports
-        closeOtherMatches(lost.getId(), toSend);
-        closeOtherMatches(found.getId(), toSend);
+        closeOtherMatches(lost.getId());
+        closeOtherMatches(found.getId());
 
         User lostOwner = findById(lost.getUserId());
         User foundOwner = findById(found.getUserId());
 
         addNotification(lostOwner.getId(), matchId,
                 "Match accepted for '" + lost.getItemName() + "'. Contact " +
-                foundOwner.getUsername() + " (" + foundOwner.getEmail() + ") to get your item back.", toSend);
+                foundOwner.getUsername() + " (" + foundOwner.getEmail() + ") to get your item back.");
 
         addNotification(foundOwner.getId(), matchId,
                 "Match accepted for '" + found.getItemName() + "': the owner answered your security question. " +
-                "Contact " + lostOwner.getUsername() + " (" + lostOwner.getEmail() + ") to return the item.", toSend);
-
-        return toSend;
+                "Contact " + lostOwner.getUsername() + " (" + lostOwner.getEmail() + ") to return the item.");
     }
 
     // The stored hash of the answer, only used inside the server
@@ -809,8 +796,7 @@ public class DatabaseManager {
     }
 
     // Rejects a match. The reports stay OPEN, so they can match with other reports
-    public synchronized HashMap<Integer, ArrayList<String>> rejectMatch(int matchId, int userId)
-            throws SQLException {
+    public synchronized void rejectMatch(int matchId, int userId) throws SQLException {
 
         Match match = getMatchOfUser(matchId, userId);
 
@@ -818,19 +804,15 @@ public class DatabaseManager {
             throw new IllegalArgumentException("Only pending matches can be rejected.");
         }
 
-        HashMap<Integer, ArrayList<String>> toSend = new HashMap<Integer, ArrayList<String>>();
         updateMatchStatus(matchId, Match.Status.REJECTED);
 
         Report other = match.getOtherReport(userId);
         addNotification(other.getUserId(), matchId,
-                "The possible match for '" + other.getItemName() + "' was rejected.", toSend);
-
-        return toSend;
+                "The possible match for '" + other.getItemName() + "' was rejected.");
     }
 
     // After the item is given back, both reports become RETURNED
-    public synchronized HashMap<Integer, ArrayList<String>> markReturned(int matchId, int userId)
-            throws SQLException {
+    public synchronized void markReturned(int matchId, int userId) throws SQLException {
 
         Match match = getMatchOfUser(matchId, userId);
 
@@ -842,15 +824,12 @@ public class DatabaseManager {
             throw new IllegalArgumentException("This item is already marked as returned.");
         }
 
-        HashMap<Integer, ArrayList<String>> toSend = new HashMap<Integer, ArrayList<String>>();
         updateReportStatus(match.getLostReport().getId(), Report.Status.RETURNED);
         updateReportStatus(match.getFoundReport().getId(), Report.Status.RETURNED);
 
         Report other = match.getOtherReport(userId);
         addNotification(other.getUserId(), matchId,
-                "'" + other.getItemName() + "' was marked as returned. Thank you for using IEUFind!", toSend);
-
-        return toSend;
+                "'" + other.getItemName() + "' was marked as returned. Thank you for using IEUFind!");
     }
 
     // Loads the match and checks that the user is part of it
@@ -870,8 +849,7 @@ public class DatabaseManager {
     }
 
     // Rejects every other pending match of a report and tells the user on the other side
-    private void closeOtherMatches(int reportId, HashMap<Integer, ArrayList<String>> toSend)
-            throws SQLException {
+    private void closeOtherMatches(int reportId) throws SQLException {
 
         for (Match other : getPendingMatchesForReport(reportId)) {
             updateMatchStatus(other.getId(), Match.Status.REJECTED);
@@ -885,7 +863,7 @@ public class DatabaseManager {
 
             addNotification(otherSide.getUserId(), other.getId(),
                     "A possible match for '" + otherSide.getItemName() +
-                    "' was closed because the other item was matched with another report.", toSend);
+                    "' was closed because the other item was matched with another report.");
         }
     }
 }
