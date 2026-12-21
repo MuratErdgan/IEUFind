@@ -31,7 +31,9 @@ src/main/java/com/ieufind/
   Message.java                       serializable request/response sent over the socket
   DatabaseManager.java               all SQL, matching, accept/reject/return logic
   User.java
-  Report.java                        abstract class with LostReport and FoundReport
+  Report.java                        abstract class (Type and Status enums)
+  LostReport.java                    extends Report
+  FoundReport.java                   extends Report, also checks the security question
   Match.java                         match with Status enum and ScoreComparator
   SimilarityStrategy.java            interface
   WeightedSimilarityCalculator.java  implements SimilarityStrategy
